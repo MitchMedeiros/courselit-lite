@@ -1,0 +1,15 @@
+{
+    "extends": "tsconfig/node.json",
+    "exclude": ["dist", "node_modules"],
+    "compilerOptions": {
+        "outDir": "./dist",
+        "lib": ["es2022", "dom"],
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "types": ["node"],
+        "strict": true,
+        "skipLibCheck": true
+    },
+    "include": ["src/**/*"]
+}
