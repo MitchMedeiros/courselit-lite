@@ -4,7 +4,12 @@ import { error } from "./logger";
 import nodemailer from "nodemailer";
 import { responses } from "@/config/strings";
 
-const queueServer = process.env.QUEUE_SERVER || "http://localhost:4000";
+// courselit-lite: QUEUE_SERVER_INTERNAL lets server-side calls use a
+// different address from the one the browser is given (see FORK.md).
+const queueServer =
+    process.env.QUEUE_SERVER_INTERNAL ||
+    process.env.QUEUE_SERVER ||
+    "http://localhost:4000";
 
 function getJwtSecret(): string {
     const jwtSecret = process.env.COURSELIT_JWT_SECRET;
