@@ -32,6 +32,8 @@ COPY packages/page-blocks /app/packages/page-blocks
 COPY packages/components-library /app/packages/components-library
 COPY packages/text-editor /app/packages/text-editor
 COPY packages/utils /app/packages/utils
+# courselit-lite: in-process stand-in for MediaLit (see FORK.md)
+COPY packages/medialit-lite /app/packages/medialit-lite
 COPY apps/web /app/apps/web
 
 # Install dependencies based on the preferred package manager
