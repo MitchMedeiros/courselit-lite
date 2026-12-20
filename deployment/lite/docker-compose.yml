@@ -1,0 +1,87 @@
+# courselit-lite: the whole self-hosted stack in about 400 MB.
+#
+#   app    the web app, the queue and media handling in one Node process
+#   mongo  MongoDB with its cache capped at 64 MB
+#   redis  the queue's job store
+#
+# Media goes to S3 directly; there is no MediaLit, worker or Postgres. To run
+# MongoDB elsewhere (for example on its own t4g.nano), point
+# DB_CONNECTION_STRING at it and start without the local database:
+#
+#   docker compose --profile local-db up -d     # everything on this box
+#   docker compose up -d                        # app and redis only
+#
+# Copy .env.example to .env and fill it in first. Limits are sized for 2-3
+# people at once; see README.md for the measurements behind them.
+
+name: courselit-lite
+
+services:
+    app:
+        image: ${COURSELIT_LITE_IMAGE:-courselit-lite:latest}
+        build:
+            context: ../..
+            dockerfile: services/lite/Dockerfile
+        restart: unless-stopped
+        env_file: .env
+        environment:
+            NODE_ENV: production
+            PORT: 3000
+            # Next.js binds to HOSTNAME, which Docker sets to the container ID.
+            HOSTNAME: 0.0.0.0
+            REDIS_HOST: redis
+            # The heap cap keeps V8 collecting garbage instead of growing to
+            # fill the container. The web app and the queue share it: 200 MB
+            # held at twice the expected traffic; before the queue was
+            # slimmed, 200 MB ran out. See README.md.
+            NODE_OPTIONS: --max-old-space-size=${APP_HEAP_MB:-200}
+        mem_limit: ${APP_MEM_LIMIT:-320m}
+        ports:
+            - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+        depends_on:
+            redis:
+                condition: service_started
+            mongo:
+                condition: service_started
+                required: false
+
+    mongo:
+        image: mongo:8.0
+        profiles: ["local-db"]
+        restart: unless-stopped
+        # Below MongoDB's usual 0.25 GB floor, which only the engine config
+        # string accepts. 64 MB held under load with up to 400 MB of data.
+        # Raise mem_limit while restoring a backup or bulk importing: a
+        # 400 MB import under a 200 MB limit got mongod killed.
+        command:
+            - mongod
+            - --wiredTigerEngineConfigString=cache_size=64M
+            - --setParameter
+            - diagnosticDataCollectionEnabled=false
+        environment:
+            MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-root}
+            MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-}
+        mem_limit: ${MONGO_MEM_LIMIT:-224m}
+        volumes:
+            - mongo-data:/data/db
+
+    redis:
+        image: redis:7.4-alpine
+        restart: unless-stopped
+        command:
+            - redis-server
+            - --maxmemory
+            - 16mb
+            - --maxmemory-policy
+            - noeviction
+            - --save
+            - ""
+            - --appendonly
+            - "yes"
+        mem_limit: 32m
+        volumes:
+            - redis-data:/data
+
+volumes:
+    mongo-data:
+    redis-data:

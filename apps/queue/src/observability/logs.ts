@@ -1,8 +1,5 @@
 import { logs } from "@opentelemetry/api-logs";
-import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
-import { resourceFromAttributes } from "@opentelemetry/resources";
-import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
-import { NodeSDK } from "@opentelemetry/sdk-node";
+import type { NodeSDK } from "@opentelemetry/sdk-node";
 
 const SERVICE_NAME = "courselit:queue";
 const LOGS_PATH = "/i/v1/logs";
@@ -26,6 +23,19 @@ export async function initPosthogLogs() {
         .replace(/\/+$/, "")
         .trim();
     const url = `${baseHost}${LOGS_PATH}`;
+
+    // Loaded only when PostHog logging is configured.
+    const [
+        { OTLPLogExporter },
+        { resourceFromAttributes },
+        { BatchLogRecordProcessor },
+        { NodeSDK },
+    ] = await Promise.all([
+        import("@opentelemetry/exporter-logs-otlp-http"),
+        import("@opentelemetry/resources"),
+        import("@opentelemetry/sdk-logs"),
+        import("@opentelemetry/sdk-node"),
+    ]);
 
     sdk = new NodeSDK({
         resource: resourceFromAttributes({

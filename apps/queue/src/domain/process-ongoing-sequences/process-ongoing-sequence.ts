@@ -21,7 +21,6 @@ import { getUnsubLink } from "@/utils/get-unsub-link";
 import { getSiteUrl } from "@/utils/get-site-url";
 import { jwtUtils } from "@courselit/common-logic";
 import { getEmailFrom } from "@courselit/utils";
-import { JSDOM } from "jsdom";
 import { DomainDocument } from "@/domain/model/domain";
 import { Liquid } from "liquidjs";
 import { logger } from "@/logger";
@@ -227,7 +226,7 @@ async function attemptMailSending({
         templatePayload,
     );
 
-    const contentWithTrackedLinks = transformLinksForClickTracking(
+    const contentWithTrackedLinks = await transformLinksForClickTracking(
         content,
         user.userId,
         ongoingSequence.sequenceId,
@@ -282,14 +281,16 @@ async function attemptMailSending({
     }
 }
 
-function transformLinksForClickTracking(
+async function transformLinksForClickTracking(
     htmlContent: string,
     userId: string,
     sequenceId: string,
     emailId: string,
     domain: DomainDocument,
-): string {
+): Promise<string> {
     try {
+        // Loaded on first use: jsdom adds about 40 MB to the process.
+        const { JSDOM } = await import("jsdom");
         const dom = new JSDOM(htmlContent);
         const document = dom.window.document;
 
