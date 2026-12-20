@@ -1,0 +1,23 @@
+# Benchmark override for comparison: the queue in its own container, as in
+# stock CourseLit, instead of inside the app's process.
+
+services:
+    app:
+        environment:
+            LITE_QUEUE: "off"
+            QUEUE_SERVER: http://queue:4000
+
+    queue:
+        image: node:22-bookworm-slim
+        working_dir: /repo/apps/queue
+        command: ["node", "dist/index.js"]
+        env_file: bench/.bench.env
+        environment:
+            PORT: 4000
+            REDIS_HOST: redis
+            NODE_OPTIONS: --max-old-space-size=88
+        mem_limit: 130m
+        volumes:
+            - ../..:/repo
+        depends_on:
+            - redis

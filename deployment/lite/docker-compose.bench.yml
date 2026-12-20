@@ -1,0 +1,18 @@
+# Benchmark override: runs the app from a local build (pnpm build in the
+# repository) instead of the image, so the stack can be measured without a
+# docker build. Used by bench/bench.sh; not for production.
+
+services:
+    app:
+        image: node:22-bookworm-slim
+        build: !reset null
+        working_dir: /repo
+        command: ["node", "/repo/services/lite/server.mjs"]
+        env_file: !override [bench/.bench.env]
+        environment:
+            LITE_QUEUE_ENTRY: /repo/apps/queue/dist/index.js
+            LITE_WEB_ENTRY: /repo/apps/web/.next/standalone/apps/web/server.js
+        volumes:
+            - ../..:/repo
+        extra_hosts:
+            - "host.docker.internal:host-gateway"

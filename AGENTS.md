@@ -1,3 +1,7 @@
+## courselit-lite fork
+
+This repository is courselit-lite, a low-memory fork of CourseLit. Read `FORK.md` before changing anything: it lists the upstream files the fork edits and how to merge upstream releases. Keep fork changes in new files where possible.
+
 ## Development Tips
 
 - Use `pnpm` as package manager.
