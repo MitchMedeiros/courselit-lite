@@ -17,6 +17,17 @@ const CACHE_CONTROL = "public, max-age=300";
  * CLOUD_KEY the SDK's default chain is used, so an EC2 instance role works
  * without static keys.
  */
+/** True for S3-compatible storage other than AWS, which needs its endpoint. */
+function isCustomEndpoint(endpoint: string): boolean {
+    if (!endpoint) return false;
+    try {
+        const host = new URL(endpoint).hostname;
+        return host !== "amazonaws.com" && !host.endsWith(".amazonaws.com");
+    } catch {
+        return false;
+    }
+}
+
 export function s3ClientConfig(): S3ClientConfig {
     const result: S3ClientConfig = { region: config.region };
     if (config.key && config.secret) {
@@ -25,7 +36,7 @@ export function s3ClientConfig(): S3ClientConfig {
             secretAccessKey: config.secret,
         };
     }
-    if (config.endpoint && !config.endpoint.includes("amazonaws.com")) {
+    if (isCustomEndpoint(config.endpoint)) {
         result.endpoint = config.endpoint;
         result.forcePathStyle = !config.endpoint.includes(config.bucket);
     }
@@ -138,7 +149,7 @@ export function publicUrl(key: string): string {
 }
 
 function publicBucketUrl(): string {
-    if (config.endpoint && !config.endpoint.includes("amazonaws.com")) {
+    if (isCustomEndpoint(config.endpoint)) {
         return `${config.endpoint.replace(/\/$/, "")}/${config.publicBucket}`;
     }
     return `https://${config.publicBucket}.s3.${config.region}.amazonaws.com`;
