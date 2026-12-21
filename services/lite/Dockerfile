@@ -12,11 +12,12 @@ RUN apk add --no-cache libc6-compat && corepack enable pnpm
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm fetch && rm -rf node_modules
 COPY packages ./packages
 COPY apps/web ./apps/web
 COPY apps/queue ./apps/queue
 
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --offline
 # The queue's tsup build runs out of memory at Node's default heap.
 RUN NODE_OPTIONS=--max-old-space-size=4096 pnpm --filter "@courselit/web..." --filter "@courselit/queue..." run build
 
