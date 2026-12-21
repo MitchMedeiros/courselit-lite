@@ -2,6 +2,12 @@ import { useState, useRef, useEffect } from "react";
 import { Upload as TUSUpload, UploadOptions } from "tus-js-client";
 import { pickMediaFields } from "./pick-media-fields";
 
+// courselit-lite: tus-js-client sends a whole file in one request unless
+// given a chunk size, which proxies with a body limit reject (Cloudflare's
+// free plan caps a request at 100 MB). 48 MiB is six of medialit-lite's
+// 8 MiB S3 parts, so every request ends on a part boundary.
+const DEFAULT_CHUNK_SIZE = 48 * 1024 * 1024;
+
 interface UseMediaLitProps {
     signatureEndpoint: string;
     access: any;
@@ -53,6 +59,7 @@ export function useMediaLit({
 
                     const tusOptions: UploadOptions = {
                         endpoint: uploadUrl,
+                        chunkSize: chunkSize || DEFAULT_CHUNK_SIZE,
                         removeFingerprintOnSuccess: true,
                         retryDelays: [0, 3000, 5000],
                         headers: {
@@ -89,9 +96,6 @@ export function useMediaLit({
                             setFile(null);
                         },
                     };
-                    if (chunkSize) {
-                        tusOptions.chunkSize = chunkSize;
-                    }
 
                     const upload = new TUSUpload(fileToUpload, tusOptions);
                     uploadRef.current = upload;

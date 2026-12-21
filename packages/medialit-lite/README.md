@@ -54,7 +54,11 @@ Object keys follow MediaLit's layout: `<prefix>/i/<mediaId>/main.<ext>` and
 
 The IAM policy needs `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`,
 `s3:AbortMultipartUpload` and `s3:ListMultipartUploadParts` on both buckets,
-and `s3:ListBucketMultipartUploads` on the private one.
+and `s3:ListBucketMultipartUploads` on the private one. It also needs
+`s3:ListBucket` on both, which can be limited to the `PATH_PREFIX` with an
+`s3:prefix` condition: without it S3 answers a missing key with 403 instead of
+404, and `@tus/s3-store` fails when it looks for a `.part` or `.info` object
+that does not exist yet.
 
 ## Testing
 
